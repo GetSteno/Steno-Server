@@ -382,21 +382,35 @@ last in the order of work.
 HTTP backend, to read, search and ask, never to record; the administrator view is new. How the
 server reuses the interface from the other repository is **not decided** (open question Q2).
 
+**Input from the review discussion (2026-12-12)**: the server's views are **not the same screens as
+the app's**. They are designed for the server (shared projects, people, rights), and they are a
+polished, modern interface in their own right, not a stripped-down copy of the app. What is reused
+from the app is its design language and its building blocks, not its screens (open question Q2
+asks the maintainer to confirm this reading of "reuses the app's interface").
+
 **Proposal**:
 
-- The app's HTTP backend (`steno serve`) and its API are internal to the app: the server must not
-  imitate them. Instead, the app repository would add a **"server" backend** to its interface (next
-  to its fake and HTTP backends), talking to a small **read-only web API** of the server, written
-  as a contract in the app's `docs/contracts.md`: list projects and meetings, get a meeting, search,
-  ask. In that mode the interface hides everything about recording, settings of the computer and
-  agents.
-- The server then serves a **build of that interface**, pinned by version and hash, from its own
-  origin. The page loads nothing from any other host (strict Content Security Policy), which also
-  serves G9.
-- The **administrator view** is written in this repository: people, groups, project membership,
-  role mapping, policies, team settings, audit log, devices. It shows no meeting content. Proposal:
-  plain server-rendered pages with little JavaScript, to keep its attack surface and its build
-  small.
+- **One web application for both views**, written in this repository with the app's interface
+  stack (Svelte 5 and TypeScript, section 12): an employee area (projects, meetings, search,
+  questions) and an administrator area (people, groups, project membership, role mapping, policies,
+  team settings, audit log, devices). One design system, one build. The administrator area shows no
+  meeting content.
+- **Reused from the app** (MIT, with its notice): the theme tokens and styles, the icons, the
+  Markdown renderer and its sanitizer, the way of handling both languages (French source, English
+  translation), and the accessibility checks (contrast, keyboard, announcements). How they are
+  shared, a small package published from the app repository or a copy kept in sync here, is part of
+  open question Q2.
+- **Never reused**: the app's HTTP backend (`steno serve`) and its API, which are internal to the
+  app. The web application talks to the server's own API (section 7, plus read endpoints for
+  search and questions), under a session cookie.
+- **Static files only.** The application is compiled to static files at build time and embedded in
+  the server's binary. Nothing renders pages on the server and no Node.js runs in production, so
+  the interface costs the server nothing but serving compressed files.
+- **Nothing from outside.** Every script, style and font is served from the server's own origin,
+  under a strict Content Security Policy (no inline script, no `eval`, no other host), which also
+  serves G9. The session cookie is `HttpOnly`: the page's code never holds a credential.
+- **Never to record**: the web application captures nothing and uploads no meeting. Sharing stays in
+  the app, on the user's action.
 
 ## 12. Packaging and code reuse
 
@@ -410,7 +424,45 @@ How the server is packaged is **not decided** (open question Q1). The options:
 
 Proposal: **A and B from the same binary** for the first version, C only if asked.
 
-**Language** (Proposal): Rust, as the app's core. It lets the server reuse the app's MIT code that
+### Stack (Proposal)
+
+Two aims decide it: **as secure as possible, and as few resources as possible**.
+
+| Part | Choice | Why |
+|---|---|---|
+| Language | Rust, with the app's lint rules (`unsafe` forbidden, `unwrap` denied outside tests) | Memory safety without a garbage collector or a runtime; shares the `.steno` reader with the app |
+| HTTP | `axum` (on `hyper` and `tokio`) | The most used and most reviewed HTTP stack in Rust; body limits and timeouts as standard middleware |
+| TLS | `rustls`, or the company's reverse proxy in front | No OpenSSL |
+| Database | SQLite embedded in the process (`rusqlite`, WAL, FTS5 for search) | No extra process, port or credentials; one directory to back up |
+| Sign-in | The `openidconnect` crate; the server's own tokens are opaque random values, stored hashed | No JWT to validate: revocation is immediate and a whole class of token flaws is absent |
+| Web application | Svelte 5 and TypeScript, built with Vite to static files, embedded in the binary | The app's interface stack, so its design language and components carry over; the framework compiles away, so pages are small; nothing to run on the server |
+| Delivery | One static binary (musl); a container image `FROM scratch`, non-root, read-only file system | No shell and no system packages to patch in the image |
+
+Expected footprint, to be measured: tens of megabytes of memory at rest, and little CPU, since the
+load is one upload per button press and one sync per person every 30 minutes.
+
+Trade-offs, stated plainly:
+
+- **Dependencies.** `axum` and `tokio` bring one to two hundred transitive crates. Kept in check
+  with minimal features, `cargo deny` (advisories, licences, sources) and the lock file. Go would
+  need fewer, but the `.steno` reader would be written twice, and two readers end up disagreeing on
+  what a valid file is, which is exactly what G1 and G4 rest on.
+- **A JavaScript build chain** in this repository, for the web application. It runs at build time
+  only: `npm ci` from a lock file with install scripts disabled, few packages (Svelte, Vite,
+  TypeScript, the test tools), advisory checks in CI. Nothing of npm runs in production. The
+  alternative, pages rendered by the server with almost no JavaScript, has no such chain but cannot
+  reuse the app's components and gives a plainer interface.
+- **SQLite is C code**, the one part that is not memory-safe: among the most tested libraries there
+  are, and an accepted risk. It also means a single server instance (open question Q7).
+
+Not retained: Node.js or TypeScript on the server (a heavier runtime, and the most exposed supply
+chain at run time), Java or .NET (too heavy for a service this size), PostgreSQL by default (one
+more process, far more memory, a network surface), and native interface toolkits such as GPUI (the
+interface is a web one, for browsers, with nothing to install).
+
+### Reusing the app's file reader
+
+The server reuses the app's MIT code that
 reads and checks `.steno` files (`steno-core`, `inbound/` and `share/`), so the server and the app
 cannot disagree on what a valid file is. The app's crate APIs are internal, though, so the server
 must not depend on them as they are. Two ways (open question Q5):
@@ -463,7 +515,7 @@ Before any first release this section is reviewed again with the implemented cod
 | A compromised device | Uses its tokens | The person or an administrator revokes the device; refresh tokens have a maximum lifetime |
 | Anyone | Floods the server | Rate limits per person and per address on sign-in, upload and sync; size limits before reading bodies |
 | The Sténo project, or anyone pretending to be it | Receives data, pushes code or configuration | The server never calls any project host (G9): no update check, no telemetry, no remote configuration. Updates are installed by the operator |
-| The supply chain | A dependency or base image is compromised | Few dependencies, each justified (`AGENTS.md`); lock files; advisory checks in CI; reproducible builds and signed releases before a first release |
+| The supply chain | A dependency or base image is compromised | Few dependencies, each justified (`AGENTS.md`); lock files; advisory checks in CI; npm packages used at build time only, installed without install scripts; no base image (`FROM scratch`); reproducible builds and signed releases before a first release |
 | A misconfigured identity provider | Anyone in a large directory can sign in | Optional allowed groups; the administrator view shows who signed in |
 
 ### Residual risks, stated in the documentation
@@ -482,9 +534,10 @@ Before any first release this section is reviewed again with the implemented cod
    devices; projects and grants; upload with all checks and their tests; sync manifest; audit log;
    `SECURITY.md` and this threat model reviewed. Client side in the app repository: server
    settings, sign-in, share button, subscriptions, sync, deletion of revoked copies.
-2. **Employee web view**: the read-only web API and its contract, the interface's server backend in
-   the app repository, serving its build here.
-3. **Administration**: administrator view, SCIM provisioning, team settings distribution, policies.
+2. **Employee web view**: the web application's shell and design system (shared with the app), then
+   its employee area: projects, meetings, search.
+3. **Administration**: the administrator area of the web application, SCIM provisioning, team
+   settings distribution, policies.
 4. **AI on the server and agents' access**: MCP endpoint, the company's AI for questions.
 
 ## Open questions
@@ -495,8 +548,12 @@ For the maintainer. Each answer will be recorded here before the part it touches
 
 1. **Packaging**: one static binary and a container image (proposed), or something else? Which
    platforms (Linux x86-64 and arm64 proposed)? Where are images published?
-2. **Reusing the interface**: a "server" backend in the app's interface and a pinned build of it
-   served by the server (proposed, section 11), or another way (git submodule, npm package…)?
+2. **Reusing the interface**: D-009 says the employee web view "reuses the app's interface". The
+   review discussion of 2026-12-12 reads it as: the server has **its own screens**, in its own web
+   application, and reuses the app's design language and building blocks (section 11). Is that
+   reading confirmed, and should the app's decision log say so? And how are those building blocks
+   shared: a small package published from the app repository (proposed), or a copy kept in sync
+   here?
 
 **Licence and contributions**
 
@@ -512,7 +569,9 @@ For the maintainer. Each answer will be recorded here before the part it touches
 
 **Architecture**
 
-6. **Language**: Rust (proposed, to share the `.steno` reader with the app)?
+6. **Stack**: Rust, `axum`, embedded SQLite, and a Svelte web application built to static files
+   (proposed, section 12)? In particular, is a JavaScript build chain in this repository accepted
+   for the sake of the interface?
 7. **Database**: SQLite in a data directory (proposed), with PostgreSQL only when a company needs
    several instances? Is high availability a goal of the first version?
 8. **Without an identity provider**: is OIDC-only acceptable for small teams (they can use the

@@ -390,11 +390,13 @@ asks the maintainer to confirm this reading of "reuses the app's interface").
 
 **Proposal**:
 
-- **One web application for both views**, written in this repository with the app's interface
-  stack (Svelte 5 and TypeScript, section 12): an employee area (projects, meetings, search,
-  questions) and an administrator area (people, groups, project membership, role mapping, policies,
-  team settings, audit log, devices). One design system, one build. The administrator area shows no
-  meeting content.
+- **One web application, with administration as one more tab** (review discussion, 2026-12-12),
+  written in this repository with the app's interface stack (Svelte 5 and TypeScript, section 12).
+  Every person gets the same navigation: projects (with a project's members page for its owners),
+  meetings, search, questions, their actions, their account (devices, their shares). An
+  administrator gets one more tab, "Administration": people and groups, projects and rights,
+  policies and team settings, audit log. The tab shows no meeting content, and being on it never
+  changes what the person may read elsewhere in the application. One design system, one build.
 - **Reused from the app** (MIT, with its notice): the theme tokens and styles, the icons, the
   Markdown renderer and its sanitizer, the way of handling both languages (French source, English
   translation), and the accessibility checks (contrast, keyboard, announcements). How they are

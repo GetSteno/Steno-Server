@@ -54,6 +54,18 @@ These come from the maintainer's decision and are not up for trade-offs in this 
 
 Each guarantee gets an automated test when it is implemented ([`AGENTS.md`](AGENTS.md)).
 
+## Planned architecture
+
+> **A proposal, not a decision.** The drawing follows [`docs/design.md`](docs/design.md), with the
+> stack proposed in [pull request #2](https://github.com/GetSteno/Steno-Server/pull/2), and the
+> issues of this repository. It says, part by part, what the maintainer decided, what is proposed
+> and what is still open. Nothing in it settles an open question.
+
+[![Planned architecture of Steno-Server, in five levels: people and their tools, transport, the server as one process, the company's infrastructure, delivery and guarantees](docs/architecture.svg)](docs/architecture.svg)
+
+The drawing itself, to edit in Excalidraw, is
+[`docs/architecture.excalidraw`](docs/architecture.excalidraw).
+
 ## Licence
 
 Steno-Server is published under the [PolyForm Shield License 1.0.0](LICENSE). The code is public,

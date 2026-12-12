@@ -1,6 +1,6 @@
 # Steno-Server
 
-Self-hosted team server for [Sténo](https://github.com/NakileSolutions/Steno): share meetings and
+Self-hosted team server for [Sténo](https://github.com/GetSteno/Steno): share meetings and
 projects inside your company, with your own sign-in and access rights. Audio never leaves each
 computer, and nothing goes through us.
 
@@ -12,7 +12,7 @@ computer, and nothing goes through us.
 
 Sténo is a local meeting assistant (macOS and Linux, Windows in preview): it transcribes on the
 computer, writes summaries with the user's AI agent or a local model, and needs no server and no
-account. Its code is in [`NakileSolutions/Steno`](https://github.com/NakileSolutions/Steno), under
+account. Its code is in [`GetSteno/Steno`](https://github.com/GetSteno/Steno), under
 the MIT licence.
 
 Steno-Server is the server **a company hosts itself**, on its own infrastructure, so that its

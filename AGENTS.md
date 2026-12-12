@@ -7,7 +7,7 @@ working on Steno-Server. Read it in full before changing anything.
 
 Sténo is a local meeting assistant (macOS and Linux, Windows in preview). It transcribes on the
 computer, writes summaries with the user's AI agent or a local model, and depends on no server and
-no account. Its code is in `NakileSolutions/Steno` (MIT), called "the app repository" below.
+no account. Its code is in `GetSteno/Steno` (MIT), called "the app repository" below.
 
 Steno-Server is the server a company hosts **itself** so that its employees can share meetings and
 projects. The Sténo project hosts nothing: no data ever goes through it.

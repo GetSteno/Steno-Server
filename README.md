@@ -63,31 +63,8 @@ Each guarantee gets an automated test when it is implemented ([`AGENTS.md`](AGEN
 
 [![Planned architecture of Steno-Server, in five levels: people and their tools, transport, the server as one process, the company's infrastructure, delivery and guarantees](docs/architecture.svg)](docs/architecture.svg)
 
-The same content in two other forms:
-
-- [`docs/architecture.csv`](docs/architecture.csv): a table with one row per fact, its status, and
-  the guarantees and issues it refers to. Easier to read on a small screen;
-- [`docs/architecture.excalidraw`](docs/architecture.excalidraw): the drawing itself, to edit in
-  Excalidraw.
-
-In short:
-
-| Level | Part | Technologies and specifics | Status |
-| --- | --- | --- | --- |
-| People and their tools | Sténo app | Tauri 2 desktop app, Rust core, local SQLite. Sends `.steno` files (text only), and only on the user's action | Decided (D-009) |
-| | Web browser | Svelte 5 and TypeScript, compiled to static files that the server serves | Proposed |
-| | A person's AI agent | MCP over Streamable HTTP, read-only | Proposed |
-| Transport | HTTPS only | TLS by `rustls` or by the company's reverse proxy | Proposed |
-| The server: one process | The whole process | Rust, one static binary, one Cargo workspace | Proposed. Its split into crates is proposed in review, in no issue yet |
-| | Interfaces | `axum` on `hyper` and `tokio`: the app API under `/api/v1`, sign-in and sessions (OIDC with PKCE, opaque tokens stored hashed), the web application, the MCP endpoint | Proposed |
-| | Use cases and rules | Plain Rust: authorization, upload checks, sharing and sync, audit | Proposed |
-| | Storage | SQLite embedded in the process (`rusqlite`, WAL), an FTS5 search index, files addressed by their SHA-256 | Proposed |
-| | Outbound calls | One HTTP client factory, allowed only the hosts the operator configured | Proposed |
-| The company's infrastructure | Data directory | One directory: the SQLite database and the `.steno` files | Proposed |
-| | Identity provider | OIDC for sign-in, SCIM 2.0 for people and groups | Sign-in through the company's provider is decided (D-009). OIDC and SCIM are proposed |
-| | Company AI endpoint | Set by the operator, and given only what the asker may read | Decided (D-009). Which API is open |
-| | The Sténo project | No connection, ever, in either direction | Never |
-| Delivery | Binary and image | One static binary, and a container image built from it | Not decided |
+The drawing itself, to edit in Excalidraw, is
+[`docs/architecture.excalidraw`](docs/architecture.excalidraw).
 
 ## Licence
 
